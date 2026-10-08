@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "Carnet de chantier",
+    "slug": "carnet-chantier",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "carnetchantier",
+    "android": {
+      "package": "com.fickoudev.carnetchantier",
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Carnet de chantier a besoin d'accéder à tes photos pour les ajouter à un chantier.",
+          "cameraPermission": "Carnet de chantier a besoin d'accéder à ta caméra pour prendre des photos de chantier."
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "2d6c2ad7-5cd1-4e05-9f57-08905b5bc6e1"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/2d6c2ad7-5cd1-4e05-9f57-08905b5bc6e1"
+    },
+    "ios": {}
+  }
+}

@@ -1,0 +1,160 @@
+%% Mise à jour post-implémentation (voir phase2-modele-donnees.md, section
+%% "Écarts avec le schéma initial" pour le détail des changements et leur
+%% justification). Ce fichier remplace la version produite en Phase 2.
+
+erDiagram
+    CLIENT ||--o{ CHANTIER : possede
+    CHANTIER ||--o{ ETAPE : contient
+    CHANTIER ||--o{ DEPENSE : genere
+    CHANTIER ||--o{ PAIEMENT : recoit
+    CLIENT ||--o{ PAIEMENT : effectue
+    CHANTIER ||--o{ POINTAGE : enregistre
+    OUVRIER ||--o{ POINTAGE : realise
+    CHANTIER ||--o{ CHANTIER_OUVRIER : affecte
+    OUVRIER ||--o{ CHANTIER_OUVRIER : est_affecte
+    OUVRIER ||--o{ AVANCE_OUVRIER : recoit
+    CHANTIER ||--o{ AVANCE_OUVRIER : impute_sur
+    OUVRIER ||--o{ PAIE : percoit
+    CHANTIER ||--o{ PAIE : concerne
+    PAIE ||--o{ AVANCE_OUVRIER : compense
+    PAIE ||--o| DEPENSE : genere_une
+    CHANTIER ||--o{ DOCUMENT : produit
+    CLIENT ||--o{ DOCUMENT : destinataire
+    CHANTIER ||--o{ MEDIA : illustre
+    ETAPE ||--o{ MEDIA : illustre
+
+    CLIENT {
+        UUID id PK
+        string nom
+        string prenom
+        string telephone
+        string whatsapp
+        boolean archive
+    }
+
+    CHANTIER {
+        UUID id PK
+        UUID client_id FK
+        string nom
+        decimal montant_prevu
+        enum statut
+        boolean archive
+    }
+
+    ETAPE {
+        UUID id PK
+        UUID chantier_id FK
+        string nom
+        decimal montant_prevu
+        enum statut
+        integer ordre
+        boolean archive
+    }
+
+    DEPENSE {
+        UUID id PK
+        UUID chantier_id FK
+        UUID origine_paie_id FK
+        enum categorie
+        decimal montant
+        date date
+        boolean archive
+    }
+
+    PAIEMENT {
+        UUID id PK
+        UUID chantier_id FK
+        UUID client_id FK
+        decimal montant
+        enum type
+        enum mode
+        date date
+        boolean archive
+    }
+
+    OUVRIER {
+        UUID id PK
+        string nom
+        enum fonction
+        decimal tarif_journalier
+        enum statut
+        boolean archive
+    }
+
+    %% Ajoutée en Phase 4 (module Pointage), absente du schéma Phase 2 :
+    %% "qui travaille sur quel chantier" est une information distincte de
+    %% "qui était présent tel jour" (POINTAGE). Nécessaire pour proposer
+    %% une liste d'ouvriers à cocher sur l'écran Pointage rapide.
+    CHANTIER_OUVRIER {
+        UUID id PK
+        UUID chantier_id FK
+        UUID ouvrier_id FK
+    }
+
+    POINTAGE {
+        UUID id PK
+        UUID ouvrier_id FK
+        UUID chantier_id FK
+        date date
+        boolean archive
+    }
+
+    %% chantier_id ajoutée en correctif post-MVP (0011) : une avance est
+    %% de l'argent réellement dépensé et doit être imputée à un chantier,
+    %% comme toute dépense — absent du schéma Phase 2 initial.
+    AVANCE_OUVRIER {
+        UUID id PK
+        UUID ouvrier_id FK
+        UUID chantier_id FK
+        UUID paie_id FK
+        decimal montant
+        date date
+        boolean archive
+    }
+
+    PAIE {
+        UUID id PK
+        UUID ouvrier_id FK
+        UUID chantier_id FK
+        date periode_debut
+        date periode_fin
+        integer jours_travailles
+        decimal montant_du
+        decimal avances_deduites
+        decimal montant_net
+        enum statut
+        date date_versement
+        boolean archive
+    }
+
+    DOCUMENT {
+        UUID id PK
+        enum type
+        string numero
+        UUID chantier_id FK
+        UUID client_id FK
+        decimal montant
+        jsonb donnees_snapshot
+        date date
+        boolean archive
+    }
+
+    %% Ajoutée en Phase 4 (module Documents), absente du schéma Phase 2 :
+    %% compteur atomique pour générer le numéro séquentiel des factures
+    %% (FAC-AAAA-NNN, décision D7). Pas de relation FK directe avec
+    %% DOCUMENT : le numéro y est recopié comme simple chaîne de caractères.
+    FACTURE_COMPTEUR {
+        integer annee PK
+        integer dernier_numero
+    }
+
+    MEDIA {
+        UUID id PK
+        UUID chantier_id FK
+        UUID etape_id FK
+        enum type
+        string url
+        integer duree_secondes
+        date date
+        boolean archive
+    }
