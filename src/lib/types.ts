@@ -192,3 +192,41 @@ export interface DashboardStats {
   totalDepenses: number;
   resteARecevoirGlobal: number;
 }
+
+export type UniteDevis =
+  | 'kg' | 't' | 'ballot' | 'camion' | 'sac'
+  | 'u' | 'm' | 'm2' | 'm3' | 'forfait' | 'FCFA';
+
+export const UNITES_DEVIS: { value: UniteDevis; label: string }[] = [
+  { value: 'kg', label: 'kg' },
+  { value: 't', label: 'tonne' },
+  { value: 'ballot', label: 'ballot' },
+  { value: 'camion', label: 'camion' },
+  { value: 'sac', label: 'sac' },
+  { value: 'u', label: 'unité' },
+  { value: 'm', label: 'm' },
+  { value: 'm2', label: 'm²' },
+  { value: 'm3', label: 'm³' },
+  { value: 'forfait', label: 'forfait' },
+  { value: 'FCFA', label: 'FCFA' },
+];
+
+export type Devis = {
+  id: string;
+  chantier_id: string;
+  titre: string;
+  date: string;
+  notes: string | null;
+  created_at: string;
+};
+
+export type DevisLigne = {
+  id: string;
+  devis_id: string;
+  section: string | null;
+  designation: string;
+  quantite: number;
+  unite: UniteDevis;
+  prix_unitaire: number | null;
+  ordre: number;
+};

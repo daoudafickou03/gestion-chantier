@@ -41,13 +41,22 @@ export default function AccueilChantierPickerScreen() {
   function handleSelect(chantierId: string) {
     const parent = navigation.getParent() as any;
     if (action === 'DEPENSE') {
-      parent?.navigate('Chantiers', { screen: 'DepenseForm', params: { chantierId } });
+      parent?.navigate('Chantiers', {
+        screen: 'DepenseForm',
+        params: { chantierId },
+        initial: false,
+      });
     } else if (action === 'PAIEMENT') {
-      parent?.navigate('Chantiers', { screen: 'PaiementForm', params: { chantierId } });
+      parent?.navigate('Chantiers', {
+        screen: 'PaiementForm',
+        params: { chantierId },
+        initial: false,
+      });
     } else {
       parent?.navigate('Chantiers', {
         screen: 'ChantierDetail',
         params: { chantierId, initialTab: 'Ouvriers' },
+        initial: false,
       });
     }
   }

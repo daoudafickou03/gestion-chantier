@@ -24,9 +24,13 @@ export default function DashboardScreen() {
   );
 
   function handleNouveauChantier() {
+    // initial: false garantit que la liste des chantiers reste au fond de la
+    // pile de l'onglet Chantiers (sinon le formulaire en devient le seul
+    // écran, et des écrans "fantômes" refont surface plus tard).
     (navigation.getParent() as any)?.navigate('Chantiers', {
       screen: 'ChantierForm',
       params: {},
+      initial: false,
     });
   }
 

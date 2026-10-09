@@ -20,7 +20,10 @@
           "photosPermission": "Carnet de chantier a besoin d'accéder à tes photos pour les ajouter à un chantier.",
           "cameraPermission": "Carnet de chantier a besoin d'accéder à ta caméra pour prendre des photos de chantier."
         }
-      ]
+      ],
+      "expo-font",
+      "expo-sharing",
+      "expo-status-bar"
     ],
     "extra": {
       "eas": {

@@ -15,6 +15,7 @@ import Icon from '@expo/vector-icons/Feather';
 import { getChantier, getChantierSolde, updateChantier } from '../../api/chantiers';
 import StatusBadge from '../../components/ui/StatusBadge';
 import ScreenPlaceholder from '../../components/ui/ScreenPlaceholder';
+import DevisTab from './tabs/DevisTab';
 import InfosTab from './tabs/InfosTab';
 import TravauxTab from './tabs/TravauxTab';
 import OuvriersTab from './tabs/OuvriersTab';
@@ -31,6 +32,7 @@ type Nav = NativeStackNavigationProp<ChantiersStackParamList, 'ChantierDetail'>;
 type Route = RouteProp<ChantiersStackParamList, 'ChantierDetail'>;
 
 const TABS = [
+  'Devis',
   'Infos',
   'Travaux',
   'Dépenses',
@@ -188,7 +190,9 @@ export default function ChantierDetailScreen() {
       <ScrollView style={styles.tabContent} contentContainerStyle={{ padding: spacing.md }}>
         {activeTab === 'Infos' ? (
           <InfosTab chantier={chantier} />
-        ) : activeTab === 'Travaux' ? (
+        ) : activeTab === 'Devis' ? (
+          <DevisTab chantierId={chantier.id} />
+        ) :activeTab === 'Travaux' ? (
           <TravauxTab chantierId={chantier.id} />
         ) : activeTab === 'Dépenses' ? (
           <DepensesTab chantierId={chantier.id} />

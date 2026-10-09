@@ -13,6 +13,7 @@ export type ClientsStackParamList = {
 // (ex. FAB Accueil "Faire un pointage" -> onglet Ouvriers).
 export type ChantierDetailTab =
   | 'Infos'
+  | 'Devis'
   | 'Travaux'
   | 'Dépenses'
   | 'Paiements'
@@ -23,6 +24,8 @@ export type ChantierDetailTab =
 export type ChantiersStackParamList = {
   ChantierList: undefined;
   ChantierDetail: { chantierId: string; initialTab?: ChantierDetailTab };
+  DevisForm: { chantierId: string; devisId?: string };
+  DevisDetail: { devisId: string };
   // clientId : pré-rempli quand on crée un chantier depuis la fiche d'un client.
   ChantierForm: { chantierId?: string; clientId?: string };
   ChantierClientPicker: undefined;

@@ -12,98 +12,124 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import Icon from '@expo/vector-icons/Feather';
-import { getPaiement, createPaiement, updatePaiement } from '../../api/paiements';
+import { getChantier, createChantier, updateChantier } from '../../api/chantiers';
+import { getClient } from '../../api/clients';
 import { colors, spacing, radius, MIN_TOUCH_HEIGHT } from '../../lib/theme';
-import {
-  formatFCFA,
-  PAIEMENT_TYPE_LABELS,
-  PAIEMENT_MODE_LABELS,
-  today,
-} from '../../lib/utils';
-import type { PaiementType, PaiementMode } from '../../lib/types';
+import { formatFCFA } from '../../lib/utils';
 import type { ChantiersStackParamList } from '../../navigation/types';
 
-type Nav = NativeStackNavigationProp<ChantiersStackParamList, 'PaiementForm'>;
-type Route = RouteProp<ChantiersStackParamList, 'PaiementForm'>;
+type Nav = NativeStackNavigationProp<ChantiersStackParamList, 'ChantierForm'>;
+type Route = RouteProp<ChantiersStackParamList, 'ChantierForm'>;
 
-const TYPES = Object.keys(PAIEMENT_TYPE_LABELS) as PaiementType[];
-const MODES = Object.keys(PAIEMENT_MODE_LABELS) as PaiementMode[];
-
-export default function PaiementFormScreen() {
+export default function ChantierFormScreen() {
   const navigation = useNavigation<Nav>();
   const route = useRoute<Route>();
-  const { chantierId, paiementId } = route.params;
-  const isEditing = Boolean(paiementId);
+  const chantierId = route.params?.chantierId;
+  const isEditing = Boolean(chantierId);
 
-  const [montant, setMontant] = useState('');
-  const [type, setType] = useState<PaiementType>('AVANCE');
-  const [mode, setMode] = useState<PaiementMode>('ESPECES');
-  const [date, setDate] = useState(today());
-  const [motif, setMotif] = useState('');
-  const [reference, setReference] = useState('');
-  const [commentaire, setCommentaire] = useState('');
+  // Le client vient soit du picker (route.params.clientId après sélection),
+  // soit du chantier existant en mode édition. Une fois le chantier créé,
+  // il est figé (règle métier D — client immuable) : le champ devient
+  // non modifiable en édition.
+  const [clientId, setClientId] = useState<string | undefined>(
+    route.params?.clientId
+  );
+  const [clientLabel, setClientLabel] = useState<string>('');
 
-  const [isLoadingPaiement, setIsLoadingPaiement] = useState(isEditing);
+  const [nom, setNom] = useState('');
+  const [typeTravaux, setTypeTravaux] = useState('');
+  const [montantPrevu, setMontantPrevu] = useState('');
+  const [adresse, setAdresse] = useState('');
+  const [dateDebut, setDateDebut] = useState('');
+  const [dateFinPrevue, setDateFinPrevue] = useState('');
+  const [description, setDescription] = useState('');
+
+  const [isLoadingChantier, setIsLoadingChantier] = useState(isEditing);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  // Charge le chantier existant (mode édition).
   useEffect(() => {
-    if (!paiementId) return;
-    getPaiement(paiementId)
-      .then((paiement) => {
-        setMontant(String(paiement.montant));
-        setType(paiement.type);
-        setMode(paiement.mode);
-        setDate(paiement.date);
-        setMotif(paiement.motif ?? '');
-        setReference(paiement.reference ?? '');
-        setCommentaire(paiement.commentaire ?? '');
+    if (!chantierId) return;
+
+    getChantier(chantierId)
+      .then((chantier) => {
+        setClientId(chantier.clientId);
+        setClientLabel(chantier.clientNom ?? '');
+        setNom(chantier.nom);
+        setTypeTravaux(chantier.typeTravaux ?? '');
+        setMontantPrevu(String(chantier.montantPrevu));
+        setAdresse(chantier.adresse ?? '');
+        setDateDebut(chantier.dateDebut ?? '');
+        setDateFinPrevue(chantier.dateFinPrevue ?? '');
+        setDescription(chantier.description ?? '');
       })
-      .catch(() => setErrorMessage('Impossible de charger ce paiement.'))
-      .finally(() => setIsLoadingPaiement(false));
-  }, [paiementId]);
+      .catch(() => setErrorMessage('Impossible de charger ce chantier.'))
+      .finally(() => setIsLoadingChantier(false));
+  }, [chantierId]);
+
+  // Récupère le nom du client choisi via le picker (mode création).
+  useEffect(() => {
+    if (isEditing || !route.params?.clientId) return;
+    getClient(route.params.clientId).then((client) => {
+      setClientId(client.id);
+      setClientLabel(`${client.nom}${client.prenom ? ' ' + client.prenom : ''}`);
+    });
+  }, [route.params?.clientId, isEditing]);
 
   async function handleSubmit() {
     setErrorMessage(null);
 
-    const montantNum = Number(montant.replace(/[^0-9]/g, ''));
-    if (!montantNum || montantNum <= 0) {
-      setErrorMessage('Indique un montant valide.');
+    if (!clientId) {
+      setErrorMessage('Choisis un client pour ce chantier.');
+      return;
+    }
+    if (!nom.trim()) {
+      setErrorMessage('Le nom du chantier est obligatoire.');
+      return;
+    }
+    const montant = Number(montantPrevu.replace(/[^0-9]/g, ''));
+    if (!montant || montant <= 0) {
+      setErrorMessage('Indique un montant prévu valide.');
       return;
     }
 
     setIsSubmitting(true);
     try {
-      const input = {
-        montant: montantNum,
-        type,
-        mode,
-        date,
-        motif: motif.trim() || undefined,
-        reference: reference.trim() || undefined,
-        commentaire: commentaire.trim() || undefined,
+      const commonInput = {
+        nom: nom.trim(),
+        typeTravaux: typeTravaux.trim() || undefined,
+        montantPrevu: montant,
+        adresse: adresse.trim() || undefined,
+        dateDebut: dateDebut.trim() || undefined,
+        dateFinPrevue: dateFinPrevue.trim() || undefined,
+        description: description.trim() || undefined,
       };
 
-      if (isEditing && paiementId) {
-        await updatePaiement(paiementId, input);
+      if (isEditing && chantierId) {
+        await updateChantier(chantierId, commonInput);
       } else {
-        await createPaiement({ ...input, chantierId });
+        await createChantier({ ...commonInput, clientId });
       }
+      // navigation.goBack() ne fait rien si cet écran a été atteint
+      // directement (ex. raccourci "Nouveau chantier" de l'Accueil, qui
+      // saute droit au formulaire sans passer par la liste) : dans ce
+      // cas il n'y a rien "en dessous" dans l'historique de cette pile.
       if (navigation.canGoBack()) {
         navigation.goBack();
       } else {
-        navigation.navigate('ChantierDetail', { chantierId, initialTab: 'Paiements' });
+        navigation.navigate('ChantierList');
       }
     } catch (err) {
       setErrorMessage(
-        "Impossible d'enregistrer ce paiement. Vérifie ta connexion et réessaie."
+        "Impossible d'enregistrer ce chantier. Vérifie ta connexion et réessaie."
       );
     } finally {
       setIsSubmitting(false);
     }
   }
 
-  if (isLoadingPaiement) {
+  if (isLoadingChantier) {
     return (
       <View style={styles.centerFill}>
         <ActivityIndicator color={colors.accent} />
@@ -122,80 +148,73 @@ export default function PaiementFormScreen() {
           onPress={() =>
             navigation.canGoBack()
               ? navigation.goBack()
-              : navigation.navigate('ChantierDetail', { chantierId, initialTab: 'Paiements' })
+              : navigation.navigate('ChantierList')
           }
           hitSlop={12}
         >
           <Icon name="arrow-left" size={20} color={colors.textPrimary} />
         </Pressable>
         <Text style={styles.title}>
-          {isEditing ? 'Modifier le paiement' : 'Nouveau paiement'}
+          {isEditing ? 'Modifier le chantier' : 'Nouveau chantier'}
         </Text>
       </View>
 
       <View style={styles.fieldGroup}>
-        <Text style={styles.label}>Montant (FCFA) *</Text>
-        <TextInput
-          style={styles.input}
-          value={montant}
-          onChangeText={setMontant}
-          keyboardType="number-pad"
-          placeholderTextColor={colors.textMuted}
-        />
-        {Boolean(montant) && !isNaN(Number(montant.replace(/[^0-9]/g, ''))) && (
-          <Text style={styles.montantPreview}>
-            {formatFCFA(Number(montant.replace(/[^0-9]/g, '')))}
-          </Text>
+        <Text style={styles.label}>Client *</Text>
+        {isEditing ? (
+          // Client figé après création (règle métier) — non modifiable.
+          <View style={[styles.input, styles.inputDisabled]}>
+            <Text style={styles.disabledText}>{clientLabel}</Text>
+          </View>
+        ) : (
+          <Pressable
+            style={styles.input}
+            onPress={() => navigation.navigate('ChantierClientPicker')}
+          >
+            <Text
+              style={clientLabel ? styles.selectValue : styles.selectPlaceholder}
+            >
+              {clientLabel || 'Choisir un client'}
+            </Text>
+          </Pressable>
         )}
       </View>
 
-      <View style={styles.fieldGroup}>
-        <Text style={styles.label}>Type</Text>
-        <View style={styles.chipRow}>
-          {TYPES.map((option) => {
-            const isActive = type === option;
-            return (
-              <Pressable
-                key={option}
-                style={[styles.chip, isActive && styles.chipActive]}
-                onPress={() => setType(option)}
-              >
-                <Text style={[styles.chipText, isActive && styles.chipTextActive]}>
-                  {PAIEMENT_TYPE_LABELS[option]}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
-
-      <View style={styles.fieldGroup}>
-        <Text style={styles.label}>Mode</Text>
-        <View style={styles.chipRow}>
-          {MODES.map((option) => {
-            const isActive = mode === option;
-            return (
-              <Pressable
-                key={option}
-                style={[styles.chip, isActive && styles.chipActive]}
-                onPress={() => setMode(option)}
-              >
-                <Text style={[styles.chipText, isActive && styles.chipTextActive]}>
-                  {PAIEMENT_MODE_LABELS[option]}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
-
-      <Field label="Date" value={date} onChangeText={setDate} placeholder="AAAA-MM-JJ" />
-      <Field label="Motif" value={motif} onChangeText={setMotif} />
-      <Field label="Référence" value={reference} onChangeText={setReference} />
+      <Field label="Nom du chantier *" value={nom} onChangeText={setNom} />
       <Field
-        label="Commentaire"
-        value={commentaire}
-        onChangeText={setCommentaire}
+        label="Type de travaux"
+        value={typeTravaux}
+        onChangeText={setTypeTravaux}
+        placeholder="Ex. Construction villa"
+      />
+      <Field
+        label="Montant prévu (FCFA) *"
+        value={montantPrevu}
+        onChangeText={setMontantPrevu}
+        keyboardType="number-pad"
+      />
+      {Boolean(montantPrevu) && !isNaN(Number(montantPrevu.replace(/[^0-9]/g, ''))) && (
+        <Text style={styles.montantPreview}>
+          {formatFCFA(Number(montantPrevu.replace(/[^0-9]/g, '')))}
+        </Text>
+      )}
+      <Field label="Adresse" value={adresse} onChangeText={setAdresse} />
+      <Field
+        label="Date de début"
+        value={dateDebut}
+        onChangeText={setDateDebut}
+        placeholder="AAAA-MM-JJ"
+      />
+      <Field
+        label="Date de fin prévue"
+        value={dateFinPrevue}
+        onChangeText={setDateFinPrevue}
+        placeholder="AAAA-MM-JJ"
+      />
+      <Field
+        label="Description"
+        value={description}
+        onChangeText={setDescription}
         multiline
       />
 
@@ -218,7 +237,7 @@ export default function PaiementFormScreen() {
           <ActivityIndicator color="#FFFFFF" />
         ) : (
           <Text style={styles.submitButtonText}>
-            {isEditing ? 'Enregistrer les modifications' : 'Enregistrer le paiement'}
+            {isEditing ? 'Enregistrer les modifications' : 'Créer le chantier'}
           </Text>
         )}
       </Pressable>
@@ -230,11 +249,19 @@ type FieldProps = {
   label: string;
   value: string;
   onChangeText: (text: string) => void;
+  keyboardType?: 'default' | 'number-pad';
   placeholder?: string;
   multiline?: boolean;
 };
 
-function Field({ label, value, onChangeText, placeholder, multiline = false }: FieldProps) {
+function Field({
+  label,
+  value,
+  onChangeText,
+  keyboardType = 'default',
+  placeholder,
+  multiline = false,
+}: FieldProps) {
   return (
     <View style={styles.fieldGroup}>
       <Text style={styles.label}>{label}</Text>
@@ -242,6 +269,7 @@ function Field({ label, value, onChangeText, placeholder, multiline = false }: F
         style={[styles.input, multiline && styles.inputMultiline]}
         value={value}
         onChangeText={onChangeText}
+        keyboardType={keyboardType}
         placeholder={placeholder}
         placeholderTextColor={colors.textMuted}
         multiline={multiline}
@@ -294,6 +322,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     fontSize: 16,
     color: colors.textPrimary,
+    justifyContent: 'center',
+  },
+  inputDisabled: {
+    backgroundColor: colors.border,
+  },
+  disabledText: {
+    fontSize: 16,
+    color: colors.textSecondary,
+  },
+  selectValue: {
+    fontSize: 16,
+    color: colors.textPrimary,
+  },
+  selectPlaceholder: {
+    fontSize: 16,
+    color: colors.textMuted,
   },
   inputMultiline: {
     minHeight: 80,
@@ -303,31 +347,8 @@ const styles = StyleSheet.create({
   montantPreview: {
     fontSize: 13,
     color: colors.success,
-    marginTop: spacing.xs,
-  },
-  chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  chip: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  chipActive: {
-    backgroundColor: colors.accentLight,
-    borderColor: colors.accent,
-  },
-  chipText: {
-    fontSize: 13,
-    color: colors.textSecondary,
-  },
-  chipTextActive: {
-    color: colors.accent,
-    fontWeight: '500',
+    marginTop: -spacing.sm,
+    marginBottom: spacing.md,
   },
   errorBox: {
     backgroundColor: colors.dangerLight,

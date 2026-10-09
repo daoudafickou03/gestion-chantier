@@ -21,6 +21,8 @@ import OuvrierListScreen from '../screens/ouvriers/OuvrierListScreen';
 import OuvrierDetailScreen from '../screens/ouvriers/OuvrierDetailScreen';
 import OuvrierFormScreen from '../screens/ouvriers/OuvrierFormScreen';
 import PaieScreen from '../screens/paie/PaieScreen';
+import DevisFormScreen from '../screens/devis/DevisFormScreen';
+import DevisDetailScreen from '../screens/devis/DevisDetailScreen'; // ← ajouté
 import type {
   ClientsStackParamList,
   ChantiersStackParamList,
@@ -29,8 +31,6 @@ import type {
 } from './types';
 import { withSafeTop } from '../components/ui/withSafeTop';
 
-// Conforme à phase2-navigation-ecrans.md : 4 onglets maximum, pas
-// d'onglet Documents séparé (les documents s'ouvrent depuis un chantier).
 const Tab = createBottomTabNavigator();
 
 const AccueilStack = createNativeStackNavigator<AccueilStackParamList>();
@@ -46,8 +46,6 @@ function AccueilStackNavigator() {
   );
 }
 
-// Chaque onglet a sa propre pile de navigation, pour pouvoir
-// naviguer vers un détail/formulaire sans perdre la barre d'onglets.
 const ChantiersStack = createNativeStackNavigator<ChantiersStackParamList>();
 function ChantiersStackNavigator() {
   return (
@@ -66,9 +64,14 @@ function ChantiersStackNavigator() {
       />
       <ChantiersStack.Screen name="DepenseForm" component={DepenseFormScreen} />
       <ChantiersStack.Screen name="PaiementForm" component={PaiementFormScreen} />
+      {/* ← Les deux écrans devis, maintenant à leur place */}
+      <ChantiersStack.Screen name="DevisForm" component={DevisFormScreen} />
+      <ChantiersStack.Screen name="DevisDetail" component={DevisDetailScreen} />
     </ChantiersStack.Navigator>
   );
 }
+
+
 
 const ClientsStack = createNativeStackNavigator<ClientsStackParamList>();
 function ClientsStackNavigator() {
@@ -105,7 +108,7 @@ export default function AppTabNavigator() {
             Accueil: 'home',
             Chantiers: 'grid',
             Clients: 'users',
-            Ouvriers: 'hard-hat',
+            Ouvriers: 'tool',
           };
           return (
             <Icon name={iconByRoute[route.name] ?? 'circle'} size={size} color={color} />
@@ -114,7 +117,21 @@ export default function AppTabNavigator() {
       })}
     >
       <Tab.Screen name="Accueil" component={withSafeTop(AccueilStackNavigator)} />
-      <Tab.Screen name="Chantiers" component={withSafeTop(ChantiersStackNavigator)} />
+      <Tab.Screen
+        name="Chantiers"
+        component={withSafeTop(ChantiersStackNavigator)}
+        listeners={({ navigation }) => ({
+          // Un appui sur l'onglet ramène toujours à la liste des chantiers :
+          // évite qu'un formulaire laissé ouvert (via un raccourci Accueil
+          // ou une fiche Client) reste affiché à la place de la liste.
+          tabPress: () => {
+            navigation.navigate('Chantiers', {
+              screen: 'ChantierList',
+              initial: false,
+            });
+          },
+        })}
+      />
       <Tab.Screen name="Clients" component={withSafeTop(ClientsStackNavigator)} />
       <Tab.Screen name="Ouvriers" component={withSafeTop(OuvriersStackNavigator)} />
     </Tab.Navigator>
