@@ -13,9 +13,6 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import Icon from '@expo/vector-icons/Feather';
 import * as Print from 'expo-print';
-import * as Sharing from 'expo-sharing';
-import { File, Directory, Paths } from 'expo-file-system'; 
-import * as FileSystem from 'expo-file-system/legacy';
 import { deleteDevis, getDevis, getDevisLignes } from '../../api/devis';
 import { colors, spacing, radius } from '../../lib/theme';
 import { formatFCFA } from '../../lib/utils';
@@ -158,9 +155,7 @@ async function handleExportPdf() {
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.date}>
-          {new Date(devis.created_at).toLocaleDateString('fr-FR')}
-        </Text>
+        <Text style={{ fontSize: 30, fontWeight: 'bold', textAlign: 'center', color: colors.textPrimary }}>Devis</Text>
 
         {lignes.length === 0 && (
           <Text style={styles.emptyText}>Ce devis n'a aucune ligne.</Text>

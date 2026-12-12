@@ -1,6 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator, Alert } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import Icon from '@expo/vector-icons/Feather';
 import {
   listDocuments,
@@ -12,11 +13,15 @@ import {
   genererFacture,
   LigneDocument,
 } from '../../../api/documents';
+import { listDocumentsLibres } from '../../../api/documentsLibres';
 import { usePaiements } from '../../../hooks/usePaiements';
 import { voirDocument, partagerDocument } from '../../../lib/pdf';
 import { colors, spacing, radius, MIN_TOUCH_HEIGHT } from '../../../lib/theme';
 import { formatFCFA, PAIEMENT_TYPE_LABELS } from '../../../lib/utils';
-import type { DocumentGenere, DocumentType } from '../../../lib/types';
+import type { DocumentGenere, DocumentLibre, DocumentType } from '../../../lib/types';
+import type { ChantiersStackParamList } from '../../../navigation/types';
+
+type Nav = NativeStackNavigationProp<ChantiersStackParamList, 'ChantierDetail'>;
 
 const TYPE_LABELS: Record<DocumentType, string> = {
   DECHARGE: 'Décharge',
@@ -25,7 +30,9 @@ const TYPE_LABELS: Record<DocumentType, string> = {
 };
 
 export default function DocumentsTab({ chantierId }: { chantierId: string }) {
+  const navigation = useNavigation<Nav>();
   const [documents, setDocuments] = useState<DocumentGenere[]>([]);
+  const [docsLibres, setDocsLibres] = useState<DocumentLibre[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [selectedType, setSelectedType] = useState<DocumentType>('DECHARGE');
   const [selectedPaiementId, setSelectedPaiementId] = useState<string | null>(null);
@@ -42,6 +49,14 @@ export default function DocumentsTab({ chantierId }: { chantierId: string }) {
       .then(setDocuments)
       .catch(() => setErrorMessage('Impossible de charger les documents.'))
       .finally(() => setIsLoading(false));
+
+    // Chargés séparément : l'échec de l'un ne doit pas masquer l'autre.
+    listDocumentsLibres(chantierId)
+      .then(setDocsLibres)
+      .catch((err) => {
+        console.error('Erreur chargement documents libres :', err?.message ?? err);
+        setDocsLibres([]);
+      });
   }, [chantierId]);
 
   useFocusEffect(
@@ -321,6 +336,51 @@ export default function DocumentsTab({ chantierId }: { chantierId: string }) {
               </Pressable>
             </View>
           </View>
+        ))
+      )}
+
+      <Text style={[styles.sectionTitle, { marginTop: spacing.lg }]}>
+        Documents libres
+      </Text>
+      <Pressable
+        style={({ pressed }) => [
+          styles.secondaryButton,
+          pressed && styles.secondaryButtonPressed,
+          { marginBottom: spacing.sm },
+        ]}
+        onPress={() => navigation.navigate('DocumentLibreEditor', { chantierId })}
+      >
+        <Icon name="edit-3" size={16} color={colors.textPrimary} />
+        <Text style={styles.secondaryButtonText}>Nouveau document libre</Text>
+      </Pressable>
+      {docsLibres.length === 0 ? (
+        <View style={styles.emptyBox}>
+          <Text style={styles.emptyText}>
+            Aucun document libre pour ce chantier (métré, liste de matériaux...).
+          </Text>
+        </View>
+      ) : (
+        docsLibres.map((doc) => (
+          <Pressable
+            key={doc.id}
+            style={({ pressed }) => [styles.docCard, pressed && { opacity: 0.85 }]}
+            onPress={() =>
+              navigation.navigate('DocumentLibreEditor', {
+                chantierId,
+                documentId: doc.id,
+              })
+            }
+          >
+            <View style={{ flex: 1 }}>
+              <Text style={styles.docTitle} numberOfLines={1}>
+                {doc.nom}
+              </Text>
+              <Text style={styles.docMeta}>
+                Modifié le {doc.dateModification.slice(0, 10)}
+              </Text>
+            </View>
+            <Icon name="chevron-right" size={18} color={colors.textMuted} />
+          </Pressable>
         ))
       )}
     </View>

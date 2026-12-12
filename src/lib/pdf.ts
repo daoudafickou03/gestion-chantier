@@ -5,7 +5,7 @@
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { formatFCFA } from './utils';
-import type { DocumentGenere, DocumentType } from './types';
+import type { BlocDocument, DocumentGenere, DocumentType } from './types';
 
 function baseStyles(): string {
   // Volontairement sobre : un PDF n'a pas les mêmes contraintes de
@@ -132,6 +132,57 @@ export async function partagerDocument(document: DocumentGenere): Promise<void> 
   const isAvailable = await Sharing.isAvailableAsync();
   if (!isAvailable) {
     throw new Error('Le partage n\'est pas disponible sur cet appareil.');
+  }
+  await Sharing.shareAsync(uri, { mimeType: 'application/pdf' });
+}
+
+
+// --- Documents libres (saisie façon traitement de texte) ---
+
+// Le texte est saisi librement par l'utilisateur : on échappe les caractères
+// HTML pour qu'un "<" ou un "&" ne casse pas le rendu du PDF.
+function escapeHtml(texte: string): string {
+  return texte
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+// Rendu volontairement proche d'un document Word : police à empattements,
+// titres centrés en gras, texte courant interligné.
+function buildHtmlLibre(blocs: BlocDocument[]): string {
+  const corps = blocs
+    .map((bloc) => {
+      // Un bloc vide donne une ligne blanche (espacement entre sections).
+      const texte = escapeHtml(bloc.texte).replace(/\n/g, '<br/>') || '&nbsp;';
+      if (bloc.type === 'titre') return `<h1 class="titre">${texte}</h1>`;
+      if (bloc.type === 'gras') return `<p class="texte gras">${texte}</p>`;
+      return `<p class="texte">${texte}</p>`;
+    })
+    .join('');
+
+  return `
+    <html><head><meta charset="utf-8" /><style>
+      body { font-family: 'Times New Roman', Times, serif; padding: 40px; color: #000000; }
+      h1.titre { text-align: center; font-size: 28px; font-weight: bold; margin: 28px 0 14px; }
+      p.texte { font-size: 18px; line-height: 1.6; margin: 6px 0; }
+      p.gras { font-weight: bold; }
+    </style></head><body>${corps}</body></html>
+  `;
+}
+
+// Aperçu natif, sans rien enregistrer (comme voirDocument).
+export async function voirDocumentLibre(blocs: BlocDocument[]): Promise<void> {
+  await Print.printAsync({ html: buildHtmlLibre(blocs) });
+}
+
+// Génère le PDF et ouvre la share sheet native (WhatsApp, etc.).
+export async function partagerDocumentLibre(blocs: BlocDocument[]): Promise<void> {
+  const { uri } = await Print.printToFileAsync({ html: buildHtmlLibre(blocs) });
+
+  const isAvailable = await Sharing.isAvailableAsync();
+  if (!isAvailable) {
+    throw new Error("Le partage n'est pas disponible sur cet appareil.");
   }
   await Sharing.shareAsync(uri, { mimeType: 'application/pdf' });
 }

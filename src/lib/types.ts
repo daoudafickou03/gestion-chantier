@@ -194,13 +194,13 @@ export interface DashboardStats {
 }
 
 export type UniteDevis =
-  | 'kg' | 't' | 'ballot' | 'camion' | 'sac'
+  | 'kg' | 't' | 'bottes' | 'camion' | 'sac'
   | 'u' | 'm' | 'm2' | 'm3' | 'forfait' | 'FCFA';
 
 export const UNITES_DEVIS: { value: UniteDevis; label: string }[] = [
   { value: 'kg', label: 'kg' },
   { value: 't', label: 'tonne' },
-  { value: 'ballot', label: 'ballot' },
+  { value: 'bottes', label: 'bottes' },
   { value: 'camion', label: 'camion' },
   { value: 'sac', label: 'sac' },
   { value: 'u', label: 'unité' },
@@ -230,3 +230,21 @@ export type DevisLigne = {
   prix_unitaire: number | null;
   ordre: number;
 };
+
+// Document libre (saisie façon traitement de texte), cf. 0013_documents_libres.sql
+export type BlocType = 'titre' | 'texte' | 'gras';
+
+export interface BlocDocument {
+  type: BlocType;
+  texte: string;
+}
+
+export interface DocumentLibre {
+  id: string;
+  chantierId: string;
+  nom: string;
+  blocs: BlocDocument[];
+  dateCreation: string;
+  dateModification: string;
+  archive: boolean;
+}
