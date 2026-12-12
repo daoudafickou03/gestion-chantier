@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet, ActivityIndicator } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -8,18 +8,36 @@ import MetricCard from '../../components/ui/MetricCard';
 import { colors, spacing, radius } from '../../lib/theme';
 import { formatFCFA } from '../../lib/utils';
 import type { AccueilStackParamList } from '../../navigation/types';
+import { listDocumentsLibresSansChantier } from '../../api/documentsLibres';
+import type { DocumentLibre } from '../../lib/types';
 
 type Nav = NativeStackNavigationProp<AccueilStackParamList, 'Dashboard'>;
 
 export default function DashboardScreen() {
   const navigation = useNavigation<Nav>();
   const { stats, isLoading, errorMessage, reload } = useDashboardStats();
+  const [documentsLibres, setDocumentsLibres] = useState<DocumentLibre[]>([]);
+  const [documentsError, setDocumentsError] = useState<string | null>(null);
 
-  // Recharge à chaque retour sur l'Accueil (après une dépense/paiement
-  // ajouté ailleurs dans l'app, par exemple).
   useFocusEffect(
     useCallback(() => {
       reload();
+      let isActive = true;
+      listDocumentsLibresSansChantier()
+        .then((documents) => {
+          if (isActive) {
+            setDocumentsLibres(documents);
+            setDocumentsError(null);
+          }
+        })
+        .catch(() => {
+          if (isActive) {
+            setDocumentsError('Impossible de charger les documents libres.');
+          }
+        });
+      return () => {
+        isActive = false;
+      };
     }, [reload])
   );
 
@@ -30,6 +48,22 @@ export default function DashboardScreen() {
     (navigation.getParent() as any)?.navigate('Chantiers', {
       screen: 'ChantierForm',
       params: {},
+      initial: false,
+    });
+  }
+
+  function handleNouveauDocumentLibre() {
+    (navigation.getParent() as any)?.navigate('Chantiers', {
+      screen: 'DocumentLibreEditor',
+      params: {},
+      initial: false,
+    });
+  }
+
+  function handleOuvrirDocumentLibre(documentId: string) {
+    (navigation.getParent() as any)?.navigate('Chantiers', {
+      screen: 'DocumentLibreEditor',
+      params: { documentId },
       initial: false,
     });
   }
@@ -98,11 +132,41 @@ export default function DashboardScreen() {
         <QuickAction
           icon="file-text"
           label="Nouveau document libre"
-          onPress={() =>
-            navigation.navigate('AccueilChantierPicker', { action: 'DOCUMENT_LIBRE' })
-          }
+          onPress={handleNouveauDocumentLibre}
         />
       </View>
+
+      <Text style={[styles.sectionTitle, styles.documentsTitle]}>
+        Documents libres indépendants
+      </Text>
+      {documentsError ? (
+        <Text style={styles.errorText}>{documentsError}</Text>
+      ) : documentsLibres.length === 0 ? (
+        <Text style={styles.emptyDocumentsText}>Aucun document enregistré.</Text>
+      ) : (
+        <View style={styles.documentsList}>
+          {documentsLibres.map((document) => (
+            <Pressable
+              key={document.id}
+              style={({ pressed }) => [
+                styles.documentRow,
+                pressed && styles.actionButtonPressed,
+              ]}
+              onPress={() => handleOuvrirDocumentLibre(document.id)}
+            >
+              <View style={styles.documentInfo}>
+                <Text style={styles.documentName} numberOfLines={1}>
+                  {document.nom}
+                </Text>
+                <Text style={styles.documentDate}>
+                  Modifié le {document.dateModification.slice(0, 10)}
+                </Text>
+              </View>
+              <Icon name="chevron-right" size={18} color={colors.textMuted} />
+            </Pressable>
+          ))}
+        </View>
+      )}
     </ScrollView>
   );
 }
@@ -163,6 +227,40 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.textSecondary,
     marginBottom: spacing.sm,
+  },
+  documentsTitle: {
+    marginTop: spacing.lg,
+  },
+  emptyDocumentsText: {
+    color: colors.textSecondary,
+    fontSize: 13,
+  },
+  documentsList: {
+    gap: spacing.xs,
+  },
+  documentRow: {
+    minHeight: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  documentInfo: {
+    flex: 1,
+  },
+  documentName: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: colors.textPrimary,
+  },
+  documentDate: {
+    marginTop: 2,
+    fontSize: 11,
+    color: colors.textSecondary,
   },
   actionsGrid: {
     flexDirection: 'row',

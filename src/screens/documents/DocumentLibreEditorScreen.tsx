@@ -138,8 +138,10 @@ export default function DocumentLibreEditorScreen() {
     allowLeave.current = true;
     if (navigation.canGoBack()) {
       navigation.goBack();
-    } else {
+    } else if (chantierId) {
       navigation.navigate('ChantierDetail', { chantierId, initialTab: 'Documents' });
+    } else {
+      navigation.navigate('ChantierList');
     }
   }
 

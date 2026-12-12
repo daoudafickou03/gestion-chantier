@@ -169,6 +169,9 @@ Ordre d'exécution (au moment de la rédaction de ce fichier) :
 0010_dashboard.sql
 0011_fix_avance_depense.sql
 0012_fix_double_versement_paie.sql
+0013_devis.sql
+0014_documents_libres.sql
+0015_documents_libres_sans_chantier.sql
 ```
 
 ---

@@ -30,7 +30,7 @@ export type ChantiersStackParamList = {
   ChantierOuvrierPicker: { chantierId: string };
   DepenseForm: { chantierId: string; depenseId?: string };
   PaiementForm: { chantierId: string; paiementId?: string };
-  DocumentLibreEditor: { chantierId: string; documentId?: string };
+  DocumentLibreEditor: { chantierId?: string; documentId?: string };
 };
 
 export type OuvriersStackParamList = {
@@ -43,7 +43,7 @@ export type OuvriersStackParamList = {
 // Action déclenchée depuis le FAB Accueil, en attente du choix d'un
 // chantier (cf. phase2-navigation-ecrans.md : "sélection du chantier en
 // une étape").
-export type AccueilAction = 'DEPENSE' | 'PAIEMENT' | 'POINTAGE' | 'DOCUMENT_LIBRE';
+export type AccueilAction = 'DEPENSE' | 'PAIEMENT' | 'POINTAGE';
 
 export type AccueilStackParamList = {
   Dashboard: undefined;

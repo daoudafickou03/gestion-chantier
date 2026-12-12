@@ -23,7 +23,6 @@ const TITLES: Record<string, string> = {
   DEPENSE: 'Ajouter une dépense — choisir le chantier',
   PAIEMENT: 'Ajouter un paiement — choisir le chantier',
   POINTAGE: 'Faire un pointage — choisir le chantier',
-  DOCUMENT_LIBRE: 'Nouveau document libre',
 };
 
 // Écran intermédiaire des raccourcis Accueil : ces actions appartiennent
@@ -57,12 +56,6 @@ export default function AccueilChantierPickerScreen() {
       parent?.navigate('Chantiers', {
         screen: 'ChantierDetail',
         params: { chantierId, initialTab: 'Ouvriers' },
-        initial: false,
-      });
-    } else if (action === 'DOCUMENT_LIBRE') {
-      parent?.navigate('Chantiers', {
-        screen: 'DocumentLibreEditor',
-        params: { chantierId },
         initial: false,
       });
     }

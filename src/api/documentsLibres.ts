@@ -1,4 +1,4 @@
-// Couche d'accès aux documents libres (0013_documents_libres.sql).
+// Couche d'accès aux documents libres (0014_documents_libres.sql).
 // Contrairement à api/documents.ts (documents figés), ces documents restent
 // modifiables : update écrase simplement le contenu.
 import { supabase } from '../lib/supabase';
@@ -6,7 +6,7 @@ import type { BlocDocument, DocumentLibre } from '../lib/types';
 
 type DocumentLibreRow = {
   id: string;
-  chantier_id: string;
+  chantier_id: string | null;
   nom: string;
   blocs: BlocDocument[] | null;
   date_creation: string;
@@ -38,6 +38,18 @@ export async function listDocumentsLibres(chantierId: string): Promise<DocumentL
   return (data as DocumentLibreRow[]).map(fromRow);
 }
 
+export async function listDocumentsLibresSansChantier(): Promise<DocumentLibre[]> {
+  const { data, error } = await supabase
+    .from('documents_libres')
+    .select('*')
+    .is('chantier_id', null)
+    .eq('archive', false)
+    .order('date_modification', { ascending: false });
+
+  if (error) throw new Error(error.message);
+  return (data as DocumentLibreRow[]).map(fromRow);
+}
+
 export async function getDocumentLibre(id: string): Promise<DocumentLibre> {
   const { data, error } = await supabase
     .from('documents_libres')
@@ -50,13 +62,17 @@ export async function getDocumentLibre(id: string): Promise<DocumentLibre> {
 }
 
 export async function createDocumentLibre(input: {
-  chantierId: string;
+  chantierId?: string;
   nom: string;
   blocs: BlocDocument[];
 }): Promise<DocumentLibre> {
   const { data, error } = await supabase
     .from('documents_libres')
-    .insert({ chantier_id: input.chantierId, nom: input.nom, blocs: input.blocs })
+    .insert({
+      chantier_id: input.chantierId ?? null,
+      nom: input.nom,
+      blocs: input.blocs,
+    })
     .select()
     .single();
 

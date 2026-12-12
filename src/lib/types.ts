@@ -241,7 +241,7 @@ export interface BlocDocument {
 
 export interface DocumentLibre {
   id: string;
-  chantierId: string;
+  chantierId: string | null;
   nom: string;
   blocs: BlocDocument[];
   dateCreation: string;
