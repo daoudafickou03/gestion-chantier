@@ -30,7 +30,11 @@ export type ChantiersStackParamList = {
   ChantierOuvrierPicker: { chantierId: string };
   DepenseForm: { chantierId: string; depenseId?: string };
   PaiementForm: { chantierId: string; paiementId?: string };
-  DocumentLibreEditor: { chantierId?: string; documentId?: string };
+  DocumentLibreEditor: {
+    chantierId?: string;
+    documentId?: string;
+    returnToDashboard?: boolean;
+  };
 };
 
 export type OuvriersStackParamList = {

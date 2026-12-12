@@ -55,7 +55,7 @@ export default function DashboardScreen() {
   function handleNouveauDocumentLibre() {
     (navigation.getParent() as any)?.navigate('Chantiers', {
       screen: 'DocumentLibreEditor',
-      params: {},
+      params: { returnToDashboard: true },
       initial: false,
     });
   }
@@ -63,7 +63,7 @@ export default function DashboardScreen() {
   function handleOuvrirDocumentLibre(documentId: string) {
     (navigation.getParent() as any)?.navigate('Chantiers', {
       screen: 'DocumentLibreEditor',
-      params: { documentId },
+      params: { documentId, returnToDashboard: true },
       initial: false,
     });
   }

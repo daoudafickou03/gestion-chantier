@@ -348,7 +348,12 @@ export default function DocumentsTab({ chantierId }: { chantierId: string }) {
           pressed && styles.secondaryButtonPressed,
           { marginBottom: spacing.sm },
         ]}
-        onPress={() => navigation.navigate('DocumentLibreEditor', { chantierId })}
+        onPress={() =>
+          navigation.navigate('DocumentLibreEditor', {
+            chantierId,
+            returnToDashboard: false,
+          })
+        }
       >
         <Icon name="edit-3" size={16} color={colors.textPrimary} />
         <Text style={styles.secondaryButtonText}>Nouveau document libre</Text>
@@ -368,6 +373,7 @@ export default function DocumentsTab({ chantierId }: { chantierId: string }) {
               navigation.navigate('DocumentLibreEditor', {
                 chantierId,
                 documentId: doc.id,
+                returnToDashboard: false,
               })
             }
           >

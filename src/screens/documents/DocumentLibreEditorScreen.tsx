@@ -66,6 +66,7 @@ export default function DocumentLibreEditorScreen() {
   const route = useRoute<Route>();
   const { chantierId } = route.params;
   const existingId = route.params.documentId;
+  const returnToDashboard = route.params.returnToDashboard ?? false;
 
   const [documentId, setDocumentId] = useState<string | undefined>(existingId);
   const [nom, setNom] = useState('');
@@ -93,6 +94,12 @@ export default function DocumentLibreEditorScreen() {
   const allowLeave = useRef(false);
   const dirtyRef = useRef(false);
   dirtyRef.current = dirty;
+
+  function goToDashboard() {
+    allowLeave.current = true;
+    if (navigation.canGoBack()) navigation.popToTop();
+    (navigation.getParent() as any)?.navigate('Accueil');
+  }
 
   useEffect(() => {
     if (!existingId) return;
@@ -135,6 +142,11 @@ export default function DocumentLibreEditorScreen() {
   }, [navigation]);
 
   function leave() {
+    if (returnToDashboard) {
+      goToDashboard();
+      return;
+    }
+
     allowLeave.current = true;
     if (navigation.canGoBack()) {
       navigation.goBack();
@@ -146,6 +158,22 @@ export default function DocumentLibreEditorScreen() {
   }
 
   function handleBack() {
+    if (returnToDashboard) {
+      if (dirtyRef.current) {
+        Alert.alert(
+          'Quitter sans enregistrer ?',
+          'Les modifications non enregistrées seront perdues.',
+          [
+            { text: 'Rester', style: 'cancel' },
+            { text: 'Quitter', style: 'destructive', onPress: goToDashboard },
+          ]
+        );
+      } else {
+        goToDashboard();
+      }
+      return;
+    }
+
     if (navigation.canGoBack()) {
       navigation.goBack(); // le garde "beforeRemove" gère les modifications en cours
     } else {
