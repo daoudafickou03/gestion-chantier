@@ -95,6 +95,13 @@ export default function DashboardScreen() {
             navigation.navigate('AccueilChantierPicker', { action: 'POINTAGE' })
           }
         />
+        <QuickAction
+          icon="file-text"
+          label="Nouveau document libre"
+          onPress={() =>
+            navigation.navigate('AccueilChantierPicker', { action: 'DOCUMENT_LIBRE' })
+          }
+        />
       </View>
     </ScrollView>
   );

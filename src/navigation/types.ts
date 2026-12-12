@@ -43,7 +43,7 @@ export type OuvriersStackParamList = {
 // Action déclenchée depuis le FAB Accueil, en attente du choix d'un
 // chantier (cf. phase2-navigation-ecrans.md : "sélection du chantier en
 // une étape").
-export type AccueilAction = 'DEPENSE' | 'PAIEMENT' | 'POINTAGE';
+export type AccueilAction = 'DEPENSE' | 'PAIEMENT' | 'POINTAGE' | 'DOCUMENT_LIBRE';
 
 export type AccueilStackParamList = {
   Dashboard: undefined;
